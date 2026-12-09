@@ -1,7 +1,7 @@
-"""Run: .venv/bin/python test_indicators.py"""
+"""Run: .venv/bin/python test_app.py"""
 import pandas as pd
 
-from app import indicators, vwap
+from app import cite, indicators, vwap
 
 n = 300
 rise = pd.Series(range(1, n + 1), dtype=float)
@@ -21,4 +21,9 @@ assert abs(f["macd"].iloc[-1]) < 1e-9 and f["bbu"].iloc[-1] == f["bbl"].iloc[-1]
 assert (vwap(flat) == 10).all()
 assert vwap(flat.assign(volume=0.0)).isna().all()  # indexes have no volume -> no VWAP, not a crash
 
-print("indicators OK")
+src = [{"id": "e7", "n": 1}, {"id": "e12", "n": 2}]
+assert cite("Revenue grew 8% [e7, e12].", src) == "Revenue grew 8% [1, 2]."
+assert cite("x [e7–e12]", src) == "x [1, 2]"
+assert cite("P/E 31 [e99]", src) == "P/E 31"  # unknown id dropped, not shown as [e99]
+
+print("app checks OK")
