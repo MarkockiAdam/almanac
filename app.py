@@ -69,7 +69,7 @@ def sym(s: str) -> str:
 
 @app.get("/")
 def index():
-    return FileResponse(Path(__file__).parent / "index.html")
+    return FileResponse(Path(__file__).parent / "index.html", headers={"Cache-Control": "no-cache"})  # always check for a newer page
 
 
 @app.get("/api/search")

@@ -141,6 +141,13 @@
   .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--mute); transition: transform .45s var(--spring), background .25s; }
   .iopt[aria-pressed="true"] .sw { background: var(--up); }
   .iopt[aria-pressed="true"] .sw::after { transform: translateX(12px); background: #fff; }
+  .cpop { left: 0; right: auto; transform-origin: top left; }
+  .cpop input { width: 100%; font: 14px Geist, sans-serif; color: var(--ink); background: var(--well); border: 0; border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; outline: none; }
+  .copt { width: 100%; display: flex; gap: 10px; align-items: baseline; text-align: left; padding: 8px 10px; border-radius: 12px; }
+  .copt:hover, .copt:focus-visible { background: var(--well); outline: none; }
+  .copt b { font: 600 13px var(--mono); }
+  .copt span { color: var(--mute); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .legend .note { opacity: .7; }
   .axis span { position: absolute; right: 0; translate: 0 -50%; font: 11px var(--mono); color: var(--mute); background: var(--well); padding-left: 6px; }
   .grid line { stroke: var(--line); vector-effect: non-scaling-stroke; }
   .cdl { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .6s var(--ease) both; }
@@ -351,7 +358,7 @@ function shell(sym) {
     </section>
     <section class="card" style="--d:1">
       <div class="head"><span class="tip" id="tip">${sk(120)}</span>
-        <div class="ctrls">${picker()}${seg("mode", ["Candles", "Line"], mode)}${seg("range", Object.keys(RANGES), range)}</div></div>
+        <div class="ctrls">${cpick()}${picker()}${seg("mode", ["Candles", "Line"], mode)}${seg("range", Object.keys(RANGES), range)}</div></div>
       <div class="in chart" id="chart">${sk("100%", 380)}</div>
     </section>
     <section class="card ai" style="--d:2" id="ai"></section>
@@ -386,8 +393,10 @@ async function load(keepShell) {
   if (!keepShell || !$("#chart")) { aiStop(); shell(sym); }
   else $("#chart").innerHTML = sk("100%", 380);
   const start = new Date(Date.now() - RANGES[range] * 864e5).toISOString().slice(0, 10);
-  const r = await fetch(`/api/${encodeURIComponent(sym)}?start=${start}`).catch(() => null);
+  const get = s => fetch(`/api/${encodeURIComponent(s)}?start=${start}`).catch(() => null);
+  const [r, rc] = await Promise.all([get(sym), cmp && cmp != sym ? get(cmp) : null]);
   if (id != req) return; // a newer request started; drop this one
+  cmpData = rc?.ok ? await rc.json() : null;
   if (!r?.ok) {
     $("#out").innerHTML = `<section class="empty"><h1>No match for ${esc(sym)}</h1><p>Try searching by company name in the box above, or pick one of these.</p><div class="chips">${chips(SUGGEST)}</div></section>`;
     return;
@@ -444,24 +453,24 @@ const active = new Set(JSON.parse(localStorage.ind || '["sma50","rsi"]'));
 
 function picker() {
   const opt = i => `<button class="iopt" data-ind="${i.k}" aria-pressed="${active.has(i.k)}"><i style="background:${i.c || "transparent"}"></i><span>${i.n}<small>${i.d}</small></span><span class="sw"></span></button>`;
-  return `<div class="ipick"><button class="ibtn" aria-expanded="false" aria-controls="ipop">Indicators<span>${active.size}</span></button>
+  return `<div class="ipick"><button class="ibtn" id="ibtn" aria-expanded="false" aria-controls="ipop">Indicators<span>${active.size}</span></button>
     <div class="ipop" id="ipop" hidden><h3>On the chart</h3>${IND.filter(i => !i.panel).map(opt).join("")}<h3>Below the chart</h3>${IND.filter(i => i.panel).map(opt).join("")}</div></div>`;
 }
 document.addEventListener("click", e => {
   const pop = $("#ipop"); if (!pop) return;
-  const t = e.target.closest(".iopt"), btn = e.target.closest(".ibtn");
+  const t = e.target.closest(".iopt"), btn = e.target.closest("#ibtn");
   if (t) {
     active.has(t.dataset.ind) ? active.delete(t.dataset.ind) : active.add(t.dataset.ind);
     localStorage.ind = JSON.stringify([...active]);
     t.setAttribute("aria-pressed", active.has(t.dataset.ind));
-    $(".ibtn span").textContent = active.size;
+    $("#ibtn span").textContent = active.size;
     return drawChart();
   }
   const open = btn ? pop.hidden : false;
-  if (!btn && e.target.closest(".ipop")) return;
-  pop.hidden = !open; $(".ibtn").setAttribute("aria-expanded", open);
+  if (!btn && e.target.closest("#ipop")) return;
+  pop.hidden = !open; $("#ibtn").setAttribute("aria-expanded", open);
 });
-addEventListener("keydown", e => { if (e.key == "Escape" && $("#ipop")) { $("#ipop").hidden = true; $(".ibtn").setAttribute("aria-expanded", false); } });
+addEventListener("keydown", e => { if (e.key == "Escape" && $("#ipop")) { $("#ipop").hidden = $("#cpop").hidden = true; $("#ibtn").setAttribute("aria-expanded", false); } });
 
 // 5Y daily candles are sub-pixel; group into weeks. j = index into data.ind (last day of the bar)
 function bars(prices) {
@@ -477,6 +486,7 @@ function bars(prices) {
 
 function drawChart() {
   const el = $("#chart"); if (!el || !data) return;
+  if (cmpData && cmp && cmp != cur && data.prices.length > 1) return drawCompare(el);
   const p = bars(data.prices), n = p.length, I = data.ind || {}, val = (k, b) => I[k]?.[b.j] ?? null;
   if (n < 2) { el.innerHTML = `<p class="tip" style="padding:60px;text-align:center">No price history for this range.</p>`; return; }
   const W = 1000, H = 300, VT = 320, VH = 60, on = k => active.has(k);
@@ -565,6 +575,84 @@ function drawChart() {
     show(i);
   };
   el.onpointerleave = () => { tip.innerHTML = base; crosses.forEach(c => c.setAttribute("visibility", "hidden")); show(n - 1); };
+}
+
+/* ---------- compare ---------- */
+let cmp = localStorage.cmp || "", cmpData = null, cst;
+const CMP = "#f5b83d";
+const cLabel = () => cmp ? `vs ${esc(cmp)}<span aria-hidden="true">×</span>` : "+ Compare";
+const copts = list => list.map(r => `<button class="copt" data-cmp="${esc(r.s)}"><b>${esc(r.s)}</b><span>${esc(r.n || "")}</span></button>`).join("");
+function cpick() {
+  return `<div class="ipick"><button class="ibtn" id="cbtn" aria-expanded="false" aria-controls="cpop">${cLabel()}</button>
+    <div class="ipop cpop" id="cpop" hidden><input id="cq" placeholder="Compare with… company or ticker" autocomplete="off" aria-label="Compare with"><div id="csug"></div></div></div>`;
+}
+function setCmp(s) {
+  cmp = s; localStorage.cmp = s; $("#cpop").hidden = true;
+  $("#cbtn").innerHTML = cLabel(); $("#cbtn").setAttribute("aria-label", s ? `Stop comparing with ${s}` : "Compare with another stock");
+  s ? load(true) : (cmpData = null, drawChart());
+}
+document.addEventListener("click", e => {
+  const pop = $("#cpop"); if (!pop) return;
+  const o = e.target.closest("[data-cmp]");
+  if (o) return setCmp(o.dataset.cmp);
+  if (e.target.closest("#cbtn")) {
+    if (cmp) return setCmp("");
+    pop.hidden = !pop.hidden;
+    if (!pop.hidden) { $("#cq").value = ""; $("#csug").innerHTML = copts(watch().filter(s => s != cur).map(s => ({ s, n: quotes[s]?.name }))); $("#cq").focus(); }
+  } else if (!e.target.closest("#cpop")) pop.hidden = true;
+});
+document.addEventListener("input", e => {
+  if (e.target.id != "cq") return;
+  clearTimeout(cst);
+  const q = e.target.value.trim();
+  cst = setTimeout(async () => {
+    const r = q ? await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : []).catch(() => []) : [];
+    if ($("#cq")?.value.trim() == q) $("#csug").innerHTML = copts(r.filter(x => x.s != cur)) || (q ? copts([{ s: q.toUpperCase(), n: "Try as a ticker" }]) : "");
+  }, 180);
+});
+document.addEventListener("keydown", e => {
+  if (e.target.id == "cq" && e.key == "Enter") $("#csug .copt")?.click();
+});
+
+// the other stock's close on each of our dates (last known close: crypto trades weekends, exchanges have different holidays)
+function align(p, cp) {
+  let k = -1;
+  return p.map(b => { while (k + 1 < cp.length && cp[k + 1].d <= b.d) k++; return k < 0 ? null : cp[k].c; });
+}
+
+function drawCompare(el) {
+  const p = data.prices, n = p.length, W = 1000, H = 300, c2 = align(p, cmpData.prices), f2 = c2.find(v => v != null);
+  const A = p.map(b => (b.c / p[0].c - 1) * 100), B = c2.map(v => v == null ? null : (v / f2 - 1) * 100);
+  const all = [...A, ...B, 0].filter(v => v != null), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * .06 || 1;
+  const y = v => H - (v - lo + pad) / (hi - lo + 2 * pad) * H, x = i => (i + .5) * W / n;
+  const ticks = [0, .25, .5, .75, 1].map(t => lo - pad + t * (hi - lo + 2 * pad));
+  const path = s => { let d = "", pen = false; s.forEach((v, i) => { if (v == null) return pen = false; d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; }); return d; };
+  const ln = (s, c, w) => `<path class="ln" d="${path(s)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  const pc = v => v == null ? "—" : `${sign(v)}%`, cls = v => v == null ? "" : v >= 0 ? "up" : "down";
+  const s1 = esc(cur), s2 = esc(cmp);
+  el.innerHTML = `
+    <div class="legend"><span><i style="background:var(--ink)"></i>${s1} <b data-c="a"></b></span><span><i style="background:${CMP}"></i>${s2} <b data-c="b"></b></span>${active.size ? `<span class="note">Indicators are hidden while comparing</span>` : ""}</div>
+    <div class="plot">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <g class="grid">${ticks.map(t => `<line x1="0" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`).join("")}</g>
+        <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mute)" stroke-opacity=".6" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
+        ${ln(B, CMP, 1.8)}${ln(A, "var(--ink)", 2)}
+        <line class="cross" y1="0" y2="${H}" visibility="hidden"/>
+      </svg>
+      <div class="axis">${ticks.slice(1, -1).map(t => `<span class="num" style="top:${y(t) / H * 100}%">${sign(t)}%</span>`).join("")}</div>
+    </div>`;
+  const tip = $("#tip"), svg = el.querySelector("svg"), cross = el.querySelector(".cross");
+  const show = i => { const a = el.querySelector('[data-c="a"]'), b = el.querySelector('[data-c="b"]'); a.textContent = pc(A[i]); a.className = cls(A[i]); b.textContent = pc(B[i]); b.className = cls(B[i]); };
+  const last = B.findLast(v => v != null), diff = A.at(-1) - last;
+  const base = `${range} <b class="${cls(A.at(-1))}">${s1} ${pc(A.at(-1))}</b> vs <b class="${cls(last)}">${s2} ${pc(last)}</b>${last == null ? "" : ` · ${s1} ${diff >= 0 ? "ahead" : "behind"} by ${fmt(Math.abs(diff))} pts`}`;
+  tip.innerHTML = base; show(n - 1);
+  el.onpointermove = e => {
+    const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n)));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `${p[i].d} &nbsp;${s1} <b class="${cls(A[i])}">${pc(A[i])}</b> &nbsp;${s2} <b class="${cls(B[i])}">${pc(B[i])}</b>`;
+    show(i);
+  };
+  el.onpointerleave = () => { tip.innerHTML = base; cross.setAttribute("visibility", "hidden"); show(n - 1); };
 }
 
 /* ---------- AI analyst (TradingAgents) ---------- */
