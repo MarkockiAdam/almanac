@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almanac</title>
+<style>
+  :root {
+    --bg: #f3f1ec; --card: #fff; --line: rgb(0 0 0 / .07); --ink: #1d1c1a; --mute: #77736c;
+    --up: #13835a; --down: #cf3d2a; --well: #f7f6f2;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0b0c; --card: #161617; --line: rgb(255 255 255 / .08); --ink: #f2f1ee; --mute: #8d8a85; --up: #3ccf8e; --down: #ff6b57; --well: #1d1d1f; }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px; }
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 40px; }
+  .logo { font-weight: 700; font-size: 20px; letter-spacing: -.03em; }
+  .logo i { font: italic 400 22px ui-serif, Georgia, serif; color: var(--mute); }
+  form { margin-left: auto; }
+  input { font: inherit; width: 240px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; text-transform: uppercase; }
+  input:focus { border-color: var(--mute); }
+  .sym { color: var(--mute); font-weight: 500; }
+  h1 { font-size: clamp(32px, 5vw, 56px); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; }
+  .price { display: flex; align-items: baseline; gap: 14px; margin: 14px 0 28px; }
+  .price b { font-size: clamp(40px, 6vw, 72px); font-weight: 600; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+  .pill.up { color: var(--up); background: color-mix(in srgb, var(--up) 12%, transparent); }
+  .pill.down { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 8px; }
+  .card > .in { background: var(--well); border-radius: 16px; padding: 16px; }
+  .card h2 { font-size: 13px; font-weight: 500; color: var(--mute); padding: 8px 10px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .seg { display: inline-flex; background: var(--well); border-radius: 999px; padding: 3px; }
+  .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: none; color: var(--mute); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+  svg { display: block; width: 100%; height: 300px; overflow: visible; }
+  .tip { font-size: 13px; color: var(--mute); height: 20px; }
+  .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border-radius: 16px; overflow: hidden; }
+  .stats div { background: var(--well); padding: 14px 16px; }
+  .stats small { display: block; color: var(--mute); font-size: 12px; }
+  .stats span { font-size: 20px; font-weight: 600; }
+  .news a { display: block; padding: 12px 10px; color: inherit; text-decoration: none; border-top: 1px solid var(--line); }
+  .news a:first-child { border: 0; }
+  .news a:hover { background: var(--well); border-radius: 12px; }
+  .news small { color: var(--mute); }
+  .msg { color: var(--mute); padding: 80px 0; text-align: center; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } input { width: 150px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Almanac <i>terminal</i></div>
+    <form id="f"><input id="q" placeholder="Ticker…" aria-label="Ticker symbol" autocomplete="off"></form>
+  </header>
+  <main id="out"><p class="msg">Loading…</p></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const RANGES = { "1M": 30, "6M": 182, "1Y": 365, "5Y": 1826 };
+let range = "1Y";
+const fmt = (n, d = 2) => n == null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+const big = n => n == null ? "—" : Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+
+async function load() {
+  const sym = (location.hash.slice(1) || "AAPL").toUpperCase();
+  $("#q").value = sym;
+  const start = new Date(Date.now() - RANGES[range] * 864e5).toISOString().slice(0, 10);
+  $("#out").style.opacity = .5;
+  const r = await fetch(`/api/${encodeURIComponent(sym)}?start=${start}`);
+  $("#out").style.opacity = 1;
+  if (!r.ok) return $("#out").innerHTML = `<p class="msg">Couldn't find <b>${esc(sym)}</b>.</p>`;
+  render(sym, await r.json());
+}
+
+function render(sym, { quote: q, prices, news }) {
+  const chg = q.last_price - q.prev_close, pct = chg / q.prev_close * 100;
+  const first = prices[0]?.c, last = prices.at(-1)?.c, rangeUp = last >= first;
+  $("#out").innerHTML = `
+    <div class="sym">${esc(sym)} · ${esc(q.exchange)}</div>
+    <h1>${esc(q.name)}</h1>
+    <div class="price"><b class="num">${fmt(q.last_price)}</b>
+      <span class="pill ${chg >= 0 ? "up" : "down"} num">${chg >= 0 ? "+" : ""}${fmt(chg)} (${fmt(pct)}%) today</span></div>
+    <section class="card">
+      <h2><span class="tip num" id="tip">${range}: <span style="color:var(--${rangeUp ? "up" : "down"})">${rangeUp ? "+" : ""}${fmt((last / first - 1) * 100)}%</span></span>
+        <span class="seg">${Object.keys(RANGES).map(k => `<button class="${k == range ? "on" : ""}">${k}</button>`).join("")}</span></h2>
+      <div class="in">${chart(prices, rangeUp)}</div>
+    </section>
+    <div class="grid">
+      <section class="card"><h2>Key stats</h2><div class="stats">${[
+        ["Open", fmt(q.open)], ["High", fmt(q.high)], ["Low", fmt(q.low)], ["Prev close", fmt(q.prev_close)],
+        ["Volume", big(q.volume)], ["Avg volume", big(q.volume_average)], ["50-day avg", fmt(q.ma_50d)], ["200-day avg", fmt(q.ma_200d)],
+        ["52w low", fmt(q.year_low)], ["52w high", fmt(q.year_high)], ["Bid", fmt(q.bid)], ["Ask", fmt(q.ask)],
+      ].map(([k, v]) => `<div><small>${k}</small><span class="num">${v}</span></div>`).join("")}</div></section>
+      <section class="card news"><h2>News</h2>${news.map(n =>
+        `<a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.t)}<br><small>${esc(n.s || "")} · ${esc(n.d)}</small></a>`).join("") || `<p class="msg">No news.</p>`}</section>
+    </div>`;
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { range = b.textContent; load(); });
+  hover(prices, rangeUp);
+}
+
+function chart(p, up) {
+  if (p.length < 2) return `<p class="msg">No price history.</p>`;
+  const W = 1000, H = 300, cs = p.map(x => x.c), lo = Math.min(...cs), hi = Math.max(...cs);
+  const pts = cs.map((c, i) => `${(i / (cs.length - 1) * W).toFixed(1)},${(H - (c - lo) / (hi - lo || 1) * H).toFixed(1)}`);
+  const col = `var(--${up ? "up" : "down"})`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" id="ch">
+    <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up ? "#13835a" : "#cf3d2a"}" stop-opacity=".18"/><stop offset="1" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="0,${H} ${pts.join(" ")} ${W},${H}" fill="url(#g)"/>
+    <polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <line id="cross" y1="0" y2="${H}" stroke="var(--mute)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" visibility="hidden"/>
+  </svg>`;
+}
+
+function hover(p, up) {
+  const svg = $("#ch"), tip = $("#tip"), cross = $("#cross");
+  if (!svg) return;
+  const base = tip.innerHTML;
+  svg.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), i = Math.round((e.clientX - r.left) / r.width * (p.length - 1));
+    const x = p[Math.max(0, Math.min(p.length - 1, i))];
+    cross.setAttribute("x1", i / (p.length - 1) * 1000); cross.setAttribute("x2", i / (p.length - 1) * 1000);
+    cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `${x.d} · <b style="color:var(--ink)">${fmt(x.c)}</b>`;
+  };
+  svg.onmouseleave = () => { tip.innerHTML = base; cross.setAttribute("visibility", "hidden"); };
+}
+
+$("#f").onsubmit = e => { e.preventDefault(); location.hash = $("#q").value.trim().toUpperCase(); };
+addEventListener("hashchange", load);
+addEventListener("keydown", e => { if (e.key == "/" && document.activeElement != $("#q")) { e.preventDefault(); $("#q").select(); } });
+load();
+</script>
+</body>
+</html>
