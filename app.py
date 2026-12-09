@@ -1,3 +1,5 @@
+import asyncio
+import json
 import re
 from datetime import date, timedelta
 from pathlib import Path
@@ -6,7 +8,7 @@ import pandas as pd
 import pandas_ta as ta
 import yfinance as yf
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from openbb import obb
 
 app = FastAPI()
@@ -95,6 +97,78 @@ def quotes(symbols: str):
         {k: q.get(k) for k in ("symbol", "name", "last_price", "prev_close", "currency")}
         for q in quote(syms)
     ]
+
+
+TA = Path(__file__).parent / "node_modules/.bin/tradingagents"
+PROMPT = """Analyze {name} ({sym}) as an investment today, for a private investor.
+Cover briefly: the business and latest results, valuation vs peers, recent news, the technical picture
+(trend, moving averages, RSI) and the main risks. Keep it under 600 words, with short sections.
+End with one line exactly like: VERDICT: BUY|HOLD|SELL (confidence: high|medium|low)"""
+running = asyncio.Lock()  # ponytail: one analysis at a time (cost + rate limits); a queue if that ever matters
+
+
+def cite(text: str, sources: list[dict]) -> str:
+    """[e7, e12] -> [3, 5], dropping ids with no recorded source (as the CLI does for its text output)."""
+    num = {s["id"]: s["n"] for s in sources}
+    def sub(m):
+        ns = sorted({num[i] for i in re.findall(r"e\d+", m.group(2)) if i in num})
+        return f"{m.group(1)}[{', '.join(map(str, ns))}]" if ns else ""
+    return re.sub(r"(\s?)(\[e\d+(?:\s*[,;\-\u2013\u2014]\s*e\d+)*\])", sub, text)
+
+
+@app.get("/api/analyst/{symbol}")
+async def analyst(symbol: str, name: str = ""):
+    s = sym(symbol)
+    if running.locked():
+        raise HTTPException(409, "Another analysis is still running")
+    sse = lambda **e: f"data: {json.dumps(e)}\n\n"
+
+    async def run():
+        async with running:
+            proc = await asyncio.create_subprocess_exec(
+                str(TA), "-p", PROMPT.format(name=name[:80] or s, sym=s), "--json", "--limit", "question.time=10m", "--limit", "modelStall=90s",
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, limit=2**24,
+            )
+            failed = ""  # the CLI reports model errors (quota, bad key) as events, not on stderr
+            try:
+                while True:
+                    try:  # a comment every 15s keeps the browser from dropping a quiet stream (free models stall)
+                        line = await asyncio.wait_for(proc.stdout.readline(), 15)
+                    except asyncio.TimeoutError:
+                        yield ": ping\n\n"
+                        continue
+                    if not line:
+                        break
+                    try:
+                        env = json.loads(line)
+                    except ValueError:
+                        continue
+                    e, sub_agent = env.get("event", {}), bool(env.get("parent"))
+                    t = e.get("type")
+                    if t == "agent.started" and sub_agent:
+                        yield sse(k="step", text=f"{e.get('label') or e['agent']} agent started")
+                    elif t == "tool.called" and e.get("label"):
+                        yield sse(k="step", text=f"{e['name'].replace('_', ' ')}: {e['label']}", sub=sub_agent)
+                    elif t == "turn.failed":
+                        failed = e.get("error", {}).get("message", "")
+                    elif t == "turn.completed" and not sub_agent and e.get("answer", "").strip():
+                        src = e.get("sources") or []
+                        yield sse(k="done", answer=cite(e["answer"], src).strip(),
+                                  sources=[{"n": x["n"], "what": f"{x['tool'].replace('_', ' ')} {x.get('label', '')}".strip(),
+                                            "from": x["source"], "asOf": x.get("asOf")} for x in src])
+                code = await proc.wait()
+                if code == 3 and not failed:
+                    failed = "The AI model ran out of time before writing the report (the free Gemini tier is often busy). Try again in a few minutes."
+                if code:
+                    err = (await proc.stderr.read()).decode(errors="replace")
+                    err = "\n".join(l for l in err.splitlines() if not l.startswith("warning:"))
+                    yield sse(k="error", setup=code == 2, code=code, msg=(failed or err)[-1500:])
+            finally:  # browser closed or pressed Stop: don't keep spending
+                if proc.returncode is None:
+                    proc.kill()
+                    await proc.wait()
+
+    return StreamingResponse(run(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/{symbol}")

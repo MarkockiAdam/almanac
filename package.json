@@ -1,0 +1,8 @@
+{
+  "name": "almanac",
+  "private": true,
+  "description": "Runs the TradingAgents CLI for Almanac's AI analyst",
+  "dependencies": {
+    "@tauric/tradingagents": "^1.0.2"
+  }
+}

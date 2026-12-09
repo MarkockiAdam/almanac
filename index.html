@@ -6,6 +6,8 @@
 <title>Almanac</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -146,6 +148,42 @@
   .ln, .area { animation: draw 1.2s var(--ease) both; }
   @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   .cross { stroke: var(--mute); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+
+  /* AI analyst */
+  .ai { margin-top: 16px; }
+  .ai .head h2 span { color: var(--mute); opacity: .7; }
+  .run { font: 600 13px Geist, sans-serif; padding: 7px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); }
+  .run.stop { background: var(--chip); color: var(--ink); }
+  .ai .in { padding: 20px 22px; }
+  .ai .lead { color: var(--mute); max-width: 62ch; }
+  .ai .lead b { color: var(--ink); font-weight: 500; }
+  .steps { list-style: none; padding: 0; display: grid; gap: 6px; font: 12px var(--mono); color: var(--mute); margin-top: 14px; }
+  .steps li { display: flex; gap: 10px; align-items: center; animation: rise .5s var(--ease) both; }
+  .steps li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--chip); flex: none; }
+  .steps li:last-child { color: var(--ink); }
+  .steps li:last-child::before { background: var(--up); box-shadow: 0 0 0 0 var(--up); animation: breathe 1.6s var(--ease) infinite; }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--up) 0%, transparent); } }
+  .verdict { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .verdict b { font: 700 28px/1 Geist, sans-serif; letter-spacing: -.03em; padding: 8px 18px; border-radius: 14px; animation: pop .5s var(--spring); }
+  .verdict b.buy { color: var(--up); background: color-mix(in srgb, var(--up) 14%, transparent); }
+  .verdict b.sell { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
+  .verdict b.hold { color: var(--ink); background: var(--chip); }
+  .verdict small { font: 12px var(--mono); color: var(--mute); }
+  .md { max-width: 75ch; line-height: 1.65; }
+  .md h1, .md h2, .md h3 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; margin: 18px 0 6px; }
+  .md p, .md ul, .md ol { margin: 0 0 10px; }
+  .md ul, .md ol { padding-left: 20px; }
+  .md table { border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; }
+  .md th, .md td { border-bottom: 1px solid var(--line); padding: 6px 12px 6px 0; text-align: left; }
+  .md th { color: var(--mute); font-weight: 500; }
+  .md a { color: var(--up); }
+  .md code { font: 13px var(--mono); }
+  .ai details { margin-top: 14px; font-size: 13px; color: var(--mute); }
+  .ai summary { cursor: pointer; }
+  .ai details ol { margin-top: 8px; padding-left: 26px; font: 12px var(--mono); display: grid; gap: 3px; }
+  .ai pre { font: 12px/1.6 var(--mono); background: var(--card); border-radius: 12px; padding: 12px 14px; margin: 10px 0; white-space: pre-wrap; user-select: all; }
+  .ai ol.setup { padding-left: 20px; display: grid; gap: 10px; margin-top: 12px; }
+  .ai .fine { font-size: 12px; color: var(--mute); margin-top: 16px; }
 
   /* lower grid */
   .lower { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
@@ -316,6 +354,7 @@ function shell(sym) {
         <div class="ctrls">${picker()}${seg("mode", ["Candles", "Line"], mode)}${seg("range", Object.keys(RANGES), range)}</div></div>
       <div class="in chart" id="chart">${sk("100%", 380)}</div>
     </section>
+    <section class="card ai" style="--d:2" id="ai"></section>
     <div class="lower">
       <section class="card" style="--d:2"><div class="head"><h2>Key stats</h2></div><div class="stats" id="stats">${Array(12).fill(`<div><small>${sk(50, 10)}</small>${sk(80, 18)}</div>`).join("")}</div></section>
       <section class="card news" style="--d:3"><div class="head"><h2>News</h2></div><div id="news">${Array(5).fill(`<a>${sk(260, 12)}<small>${sk(120, 10)}</small></a>`).join("")}</div></section>
@@ -344,7 +383,7 @@ function moveInd(s) {
 async function load(keepShell) {
   const sym = (decodeURIComponent(location.hash.slice(1)) || watch()[0] || "AAPL").toUpperCase(), id = ++req;
   cur = sym; renderWatch();
-  if (!keepShell || !$("#chart")) shell(sym);
+  if (!keepShell || !$("#chart")) { aiStop(); shell(sym); }
   else $("#chart").innerHTML = sk("100%", 380);
   const start = new Date(Date.now() - RANGES[range] * 864e5).toISOString().slice(0, 10);
   const r = await fetch(`/api/${encodeURIComponent(sym)}?start=${start}`).catch(() => null);
@@ -382,6 +421,7 @@ function render(sym, { quote: q, news }, keepShell) {
     ].map(([k, v]) => `<div><small>${k}</small><span>${v}</span></div>`).join("");
     $("#news").innerHTML = news.map(n => `<a href="${esc(n.u)}" target="_blank" rel="noopener"><div>${esc(n.t)}<small>${esc(n.s || "")} · ${esc(n.d)}</small></div></a>`).join("")
       || `<p class="tip" style="padding:12px">No recent headlines.</p>`;
+    aiShow(sym, q.name);
   }
   drawChart();
 }
@@ -525,6 +565,70 @@ function drawChart() {
     show(i);
   };
   el.onpointerleave = () => { tip.innerHTML = base; crosses.forEach(c => c.setAttribute("visibility", "hidden")); show(n - 1); };
+}
+
+/* ---------- AI analyst (TradingAgents) ---------- */
+let aiES = null, aiTimer = null;
+const aiKey = sym => "ai:" + sym;
+function aiStop() { aiES?.close(); aiES = null; clearInterval(aiTimer); }
+
+function aiShow(sym, name) {
+  aiStop();
+  const saved = JSON.parse(localStorage[aiKey(sym)] || "null");
+  $("#ai").innerHTML = `<div class="head"><h2>AI analyst <span>· TradingAgents</span></h2><button class="run" id="airun">${saved ? "Run again" : "Run analysis"}</button></div>
+    <div class="in" id="aibody">${saved ? aiResult(saved) : `<p class="lead">A team of AI research agents reads <b>${esc(sym)}</b>'s prices, results, news and charts, then writes a short report ending in <b>Buy, Hold or Sell</b>. It takes a few minutes (up to 10 on the free Gemini tier).</p>`}
+    <p class="fine">Research, not financial advice.</p></div>`;
+  $("#airun").onclick = () => aiES ? (aiStop(), aiShow(sym, name)) : aiRun(sym, name);
+}
+
+function aiRun(sym, name) {
+  const t0 = Date.now(), steps = [];
+  $("#airun").textContent = "Stop"; $("#airun").classList.add("stop");
+  $("#aibody").innerHTML = `<p class="lead">Researching <b>${esc(sym)}</b> · <span id="aitime" class="num">0:00</span></p><ul class="steps" id="aisteps"><li>Starting the research team</li></ul>
+    <p style="margin-top:18px">${sk("70%", 12)}</p><p style="margin-top:8px">${sk("55%", 12)}</p>`;
+  aiTimer = setInterval(() => { const s = (Date.now() - t0) / 1000 | 0; const el = $("#aitime"); if (el) el.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, "0")}`; }, 1000);
+  aiES = new EventSource(`/api/analyst/${encodeURIComponent(sym)}?name=${encodeURIComponent(name)}`);
+  aiES.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.k == "step") {
+      steps.push(e.text);
+      $("#aisteps").innerHTML = steps.slice(-7).map(t => `<li>${esc(t)}</li>`).join("");
+    } else if (e.k == "done") {
+      const r = { at: Date.now(), answer: e.answer, sources: e.sources };
+      localStorage[aiKey(sym)] = JSON.stringify(r);
+      aiShow(sym, name);
+    } else if (e.k == "error") {
+      aiStop();
+      $("#airun").textContent = "Try again"; $("#airun").classList.remove("stop");
+      $("#aibody").innerHTML = e.setup ? aiSetup() : `<p class="lead">The analysis stopped${e.code == 3 ? " at its time limit" : ""}.</p><pre>${esc(e.msg || "No details.")}</pre>`;
+    }
+  };
+  aiES.onerror = () => { // the server closes the stream when it's done; only a stream that never finished is an error
+    if (!aiES) return;
+    aiStop();
+    $("#airun").textContent = "Try again"; $("#airun").classList.remove("stop");
+    $("#aibody").innerHTML = `<p class="lead">Lost the connection to the analyst. Another analysis may still be running; try again in a minute.</p>`;
+  };
+}
+
+function aiResult(r) {
+  const m = r.answer.match(/^\W*VERDICT:\s*(BUY|HOLD|SELL)\W*(?:confidence:\s*(\w+))?.*$/im);
+  const body = r.answer.replace(m?.[0] ?? "", "").trim();
+  const html = window.DOMPurify && window.marked ? DOMPurify.sanitize(marked.parse(body)) : `<pre>${esc(body)}</pre>`;
+  const when = new Date(r.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return `${m ? `<div class="verdict"><b class="${m[1].toLowerCase()}">${m[1].toUpperCase()}</b><small>${m[2] ? esc(m[2].toLowerCase()) + " confidence · " : ""}${when}</small></div>` : `<p class="fine" style="margin:0 0 12px">${when}</p>`}
+    <div class="md">${html.replace(/<a /g, '<a target="_blank" rel="noopener" ')}</div>
+    ${r.sources?.length ? `<details><summary>Sources (${r.sources.length})</summary><ol>${r.sources.map(x => `<li value="${x.n}">${esc(x.what)} · ${esc(x.from)}${x.asOf ? " · " + esc(x.asOf) : ""}</li>`).join("")}</ol></details>` : ""}`;
+}
+
+function aiSetup() {
+  return `<p class="lead"><b>One-time setup:</b> the analyst needs an AI key. Google's is free.</p>
+    <ol class="setup">
+      <li>Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--up)">Google AI Studio</a>. It gives prices and charts only. For news and filings too, use a paid <a href="https://tauric.ai/signup" target="_blank" rel="noopener" style="color:var(--up)">Tauric</a> key.</li>
+      <li>Open Terminal, run this, then paste your key (it stays hidden while you type):
+        <pre>cd /Volumes/T9/Almanac && npx tradingagents key google</pre>For a Tauric key, use <code>key tauric</code> instead.</li>
+      <li>Come back and press <b>Try again</b>.</li>
+    </ol>`;
 }
 
 $("#f").onsubmit = async e => {
