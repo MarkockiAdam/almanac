@@ -30,9 +30,12 @@ def ticker(symbol: str, start: str | None = None):
     prices = rows(lambda: obb.equity.price.historical(s, start_date=start, provider=P))
     return {
         "quote": rows(lambda: obb.equity.price.quote(s, provider=P))[0],
-        "prices": [{"d": str(p["date"])[:10], "c": p["close"]} for p in prices],
+        "prices": [
+            {"d": str(p["date"])[:10], "o": p["open"], "h": p["high"], "l": p["low"], "c": p["close"], "v": p.get("volume")}
+            for p in prices
+        ],
         "news": [
             {"t": n["title"], "u": n["url"], "s": n.get("source"), "d": str(n["date"])[:10]}
-            for n in rows(lambda: obb.news.company(s, limit=6, provider=P))
+            for n in rows(lambda: obb.news.company(s, limit=6, provider=P))[:6]  # provider ignores limit
         ],
     }

@@ -4,136 +4,301 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Almanac</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f3f1ec; --card: #fff; --line: rgb(0 0 0 / .07); --ink: #1d1c1a; --mute: #77736c;
-    --up: #13835a; --down: #cf3d2a; --well: #f7f6f2;
-    color-scheme: light dark;
+    --bg: #0c0c0e; --card: #141417; --well: #1b1b1f; --line: rgb(255 255 255 / .07); --ink: #ededef; --mute: #85858d;
+    --up: #4d8dff; --down: #f0564d; --chip: #222227;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+    --spring: linear(0, .25 6%, .62 13%, .89 20%, 1.03 27%, 1.07 33%, 1.06 40%, 1.01 52%, .995 64%, 1);
+    --mono: "Geist Mono", ui-monospace, monospace;
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0b0b0c; --card: #161617; --line: rgb(255 255 255 / .08); --ink: #f2f1ee; --mute: #8d8a85; --up: #3ccf8e; --down: #ff6b57; --well: #1d1d1f; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f5f6; --card: #fff; --well: #f3f3f5; --line: rgb(0 0 0 / .07); --ink: #111114; --mute: #6c6c74; --up: #1f63e8; --down: #d93a31; --chip: #e9e9ec; color-scheme: light; }
   }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  .num { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px; }
-  header { display: flex; align-items: center; gap: 16px; margin-bottom: 40px; }
-  .logo { font-weight: 700; font-size: 20px; letter-spacing: -.03em; }
-  .logo i { font: italic 400 22px ui-serif, Georgia, serif; color: var(--mute); }
-  form { margin-left: auto; }
-  input { font: inherit; width: 240px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; text-transform: uppercase; }
-  input:focus { border-color: var(--mute); }
-  .sym { color: var(--mute); font-weight: 500; }
-  h1 { font-size: clamp(32px, 5vw, 56px); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; }
-  .price { display: flex; align-items: baseline; gap: 14px; margin: 14px 0 28px; }
-  .price b { font-size: clamp(40px, 6vw, 72px); font-weight: 600; }
-  .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 14px; }
-  .pill.up { color: var(--up); background: color-mix(in srgb, var(--up) 12%, transparent); }
-  .pill.down { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 8px; }
-  .card > .in { background: var(--well); border-radius: 16px; padding: 16px; }
-  .card h2 { font-size: 13px; font-weight: 500; color: var(--mute); padding: 8px 10px 10px; display: flex; justify-content: space-between; align-items: center; }
-  .seg { display: inline-flex; background: var(--well); border-radius: 999px; padding: 3px; }
-  .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: none; color: var(--mute); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
-  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
-  svg { display: block; width: 100%; height: 300px; overflow: visible; }
-  .tip { font-size: 13px; color: var(--mute); height: 20px; }
-  .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border-radius: 16px; overflow: hidden; }
-  .stats div { background: var(--well); padding: 14px 16px; }
-  .stats small { display: block; color: var(--mute); font-size: 12px; }
-  .stats span { font-size: 20px; font-weight: 600; }
-  .news a { display: block; padding: 12px 10px; color: inherit; text-decoration: none; border-top: 1px solid var(--line); }
-  .news a:first-child { border: 0; }
-  .news a:hover { background: var(--well); border-radius: 12px; }
-  .news small { color: var(--mute); }
-  .msg { color: var(--mute); padding: 80px 0; text-align: center; }
-  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } input { width: 150px; } }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 32px 64px; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; transition: transform .2s var(--ease), background .2s, color .2s; }
+  button:active { transform: scale(.97); }
+
+  /* header */
+  header { display: flex; align-items: center; gap: 20px; }
+  .logo { font-weight: 700; font-size: 19px; letter-spacing: -.04em; display: flex; align-items: center; gap: 9px; }
+  .logo svg { width: 22px; height: 22px; }
+  .search { margin-left: auto; position: relative; }
+  .search input { font: 500 14px var(--mono); width: 260px; padding: 10px 44px 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; text-transform: uppercase; transition: border-color .2s, width .5s var(--ease); }
+  .search input:focus { border-color: color-mix(in srgb, var(--up) 60%, transparent); width: 320px; }
+  .search kbd { position: absolute; right: 12px; top: 50%; translate: 0 -50%; font: 12px var(--mono); color: var(--mute); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+  .recent { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 44px; min-height: 30px; }
+  .chip { font: 500 13px var(--mono); padding: 5px 12px; border-radius: 999px; background: var(--chip); color: var(--mute); }
+  .chip:hover { color: var(--ink); }
+  .chip.on { background: var(--ink); color: var(--bg); }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1.5fr 1fr; gap: 48px; align-items: end; margin-bottom: 28px; }
+  .meta { font: 500 13px var(--mono); color: var(--mute); display: flex; align-items: center; gap: 10px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mute); position: relative; }
+  .dot.open { background: var(--up); }
+  .dot.open::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--up); animation: ping 1.8s var(--ease) infinite; }
+  @keyframes ping { to { transform: scale(3); opacity: 0; } }
+  h1 { font-size: clamp(34px, 4.6vw, 58px); font-weight: 600; letter-spacing: -.045em; line-height: 1.02; margin: 10px 0 18px; }
+  h1 span { display: inline-block; white-space: pre; animation: blurin .7s var(--ease) both; animation-delay: calc(var(--i) * 16ms); }
+  @keyframes blurin { from { opacity: 0; filter: blur(10px); transform: translateY(6px); } }
+  .price { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .price b { font: 500 clamp(40px, 5.4vw, 68px)/1 var(--mono); letter-spacing: -.06em; }
+  .pill { font: 600 13px var(--mono); padding: 5px 11px; border-radius: 999px; animation: rise .6s var(--ease) .25s both; }
+  .up, .tip .up { color: var(--up); } .down, .tip .down { color: var(--down); }
+  .pill.up { background: color-mix(in srgb, var(--up) 14%, transparent); }
+  .pill.down { background: color-mix(in srgb, var(--down) 14%, transparent); }
+  .ranges { display: grid; gap: 18px; }
+  .bar small { display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--mute); margin-bottom: 8px; }
+  .bar small b { font-family: Geist; font-weight: 500; color: var(--ink); }
+  .track { position: relative; height: 4px; border-radius: 4px; background: var(--chip); }
+  .track i { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); border: 3px solid var(--bg); translate: -50% -50%; left: var(--x); animation: slide 1s var(--ease) .2s both; }
+  @keyframes slide { from { left: 0; opacity: 0; } }
+
+  /* cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 8px; box-shadow: 0 30px 60px -30px rgb(0 0 0 / .35); animation: rise .8s var(--ease) both; animation-delay: calc(var(--d, 0) * 80ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  .card > .in { background: var(--well); border-radius: 19px; padding: 16px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px 12px; flex-wrap: wrap; }
+  .head h2 { font-size: 13px; font-weight: 500; color: var(--mute); }
+  .tip { font: 13px var(--mono); color: var(--mute); }
+  .tip b { color: var(--ink); font-weight: 500; }
+  .ctrls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg { position: relative; display: inline-flex; background: var(--well); border-radius: 999px; padding: 3px; }
+  .seg button { position: relative; z-index: 1; font: 600 12px var(--mono); color: var(--mute); padding: 5px 12px; border-radius: 999px; }
+  .seg button.on { color: var(--ink); }
+  .seg .ind { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: var(--chip); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); transition: transform .55s var(--spring), width .55s var(--spring); }
+
+  /* chart */
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: 380px; overflow: visible; }
+  .chart .axis { position: absolute; inset: 16px 16px 16px auto; pointer-events: none; }
+  .axis span { position: absolute; right: 0; translate: 0 -50%; font: 11px var(--mono); color: var(--mute); background: var(--well); padding-left: 6px; }
+  .grid line { stroke: var(--line); vector-effect: non-scaling-stroke; }
+  .cdl { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .6s var(--ease) both; }
+  @keyframes grow { from { transform: scaleY(0); opacity: 0; } }
+  .ln, .area { animation: draw 1.2s var(--ease) both; }
+  @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  #cross { stroke: var(--mute); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+
+  /* lower grid */
+  .lower { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border-radius: 19px; overflow: hidden; }
+  .stats div { background: var(--well); padding: 16px 18px; }
+  .stats small { display: block; color: var(--mute); font-size: 12px; margin-bottom: 2px; }
+  .stats span { font: 500 19px var(--mono); letter-spacing: -.04em; }
+  .news a { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 13px 12px; color: inherit; text-decoration: none; border-top: 1px solid var(--line); border-radius: 14px; transition: background .2s; }
+  .news a:first-of-type { border-top: 0; }
+  .news a:hover { background: var(--well); }
+  .news a::after { content: "\2197"; color: var(--mute); transition: transform .35s var(--ease); }
+  .news a:hover::after { transform: translate(2px, -2px); color: var(--ink); }
+  .news small { display: block; color: var(--mute); font: 12px var(--mono); margin-top: 3px; }
+
+  /* states */
+  .sk { display: inline-block; border-radius: 10px; background: var(--chip); position: relative; overflow: hidden; vertical-align: middle; }
+  .sk::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .07), transparent); animation: shimmer 1.4s linear infinite; translate: -100% 0; }
+  @keyframes shimmer { to { translate: 100% 0; } }
+  .empty { padding: 120px 0; max-width: 520px; }
+  .empty h1 { font-size: 34px; }
+  .empty p { color: var(--mute); margin-bottom: 18px; }
+  .empty .recent { margin: 0; }
+
+  @media (max-width: 860px) {
+    .wrap { padding: 20px 16px 48px; }
+    .hero, .lower { grid-template-columns: 1fr; gap: 24px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .search input, .search input:focus { width: 160px; }
+    .chart svg { height: 300px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="logo">Almanac <i>terminal</i></div>
-    <form id="f"><input id="q" placeholder="Ticker…" aria-label="Ticker symbol" autocomplete="off"></form>
+    <div class="logo"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="8" width="4" height="9" rx="1" fill="var(--up)"/><line x1="5" y1="5" x2="5" y2="19" stroke="var(--up)" stroke-width="1.5"/><rect x="10" y="4" width="4" height="8" rx="1" fill="var(--down)"/><line x1="12" y1="2" x2="12" y2="15" stroke="var(--down)" stroke-width="1.5"/><rect x="17" y="6" width="4" height="11" rx="1" fill="var(--up)"/></svg>Almanac</div>
+    <form class="search" id="f"><input id="q" placeholder="Ticker" aria-label="Ticker symbol" autocomplete="off" spellcheck="false"><kbd>/</kbd></form>
   </header>
-  <main id="out"><p class="msg">Loading…</p></main>
+  <nav class="recent" id="recent"></nav>
+  <main id="out"></main>
 </div>
 <script>
 const $ = s => document.querySelector(s);
-const RANGES = { "1M": 30, "6M": 182, "1Y": 365, "5Y": 1826 };
-let range = "1Y";
+const RANGES = { "1M": 30, "3M": 91, "6M": 182, "1Y": 365, "5Y": 1826 };
+const SUGGEST = ["AAPL", "NVDA", "MSFT", "SPY", "BTC-USD"];
+let range = localStorage.range || "6M", mode = localStorage.mode || "Candles", req = 0, data = null;
+
 const fmt = (n, d = 2) => n == null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const big = n => n == null ? "—" : Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const sign = n => (n >= 0 ? "+" : "") + fmt(n);
+const recent = () => JSON.parse(localStorage.recent || "[]");
+const sk = (w, h = 14) => `<span class="sk" style="width:${isNaN(w) ? w : w + "px"};height:${h}px"></span>`;
 
-async function load() {
-  const sym = (location.hash.slice(1) || "AAPL").toUpperCase();
-  $("#q").value = sym;
-  const start = new Date(Date.now() - RANGES[range] * 864e5).toISOString().slice(0, 10);
-  $("#out").style.opacity = .5;
-  const r = await fetch(`/api/${encodeURIComponent(sym)}?start=${start}`);
-  $("#out").style.opacity = 1;
-  if (!r.ok) return $("#out").innerHTML = `<p class="msg">Couldn't find <b>${esc(sym)}</b>.</p>`;
-  render(sym, await r.json());
+function chips(list, active) {
+  return list.map(s => `<button class="chip ${s == active ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+}
+document.addEventListener("click", e => { const s = e.target.closest("[data-s]")?.dataset.s; if (s) location.hash = s; });
+
+// ponytail: ignores US holidays and non-US exchanges
+function marketOpen() {
+  const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const m = ny.getHours() * 60 + ny.getMinutes();
+  return ny.getDay() % 6 != 0 && m >= 570 && m < 960;
 }
 
-function render(sym, { quote: q, prices, news }) {
-  const chg = q.last_price - q.prev_close, pct = chg / q.prev_close * 100;
-  const first = prices[0]?.c, last = prices.at(-1)?.c, rangeUp = last >= first;
+function shell(sym) {
   $("#out").innerHTML = `
-    <div class="sym">${esc(sym)} · ${esc(q.exchange)}</div>
-    <h1>${esc(q.name)}</h1>
-    <div class="price"><b class="num">${fmt(q.last_price)}</b>
-      <span class="pill ${chg >= 0 ? "up" : "down"} num">${chg >= 0 ? "+" : ""}${fmt(chg)} (${fmt(pct)}%) today</span></div>
-    <section class="card">
-      <h2><span class="tip num" id="tip">${range}: <span style="color:var(--${rangeUp ? "up" : "down"})">${rangeUp ? "+" : ""}${fmt((last / first - 1) * 100)}%</span></span>
-        <span class="seg">${Object.keys(RANGES).map(k => `<button class="${k == range ? "on" : ""}">${k}</button>`).join("")}</span></h2>
-      <div class="in">${chart(prices, rangeUp)}</div>
+    <section class="hero">
+      <div><div class="meta">${esc(sym)}</div><h1>${sk(380, 48)}</h1><div class="price">${sk(260, 60)}</div></div>
+      <div class="ranges">${sk(400, 34)}${sk(400, 34)}</div>
     </section>
-    <div class="grid">
-      <section class="card"><h2>Key stats</h2><div class="stats">${[
-        ["Open", fmt(q.open)], ["High", fmt(q.high)], ["Low", fmt(q.low)], ["Prev close", fmt(q.prev_close)],
-        ["Volume", big(q.volume)], ["Avg volume", big(q.volume_average)], ["50-day avg", fmt(q.ma_50d)], ["200-day avg", fmt(q.ma_200d)],
-        ["52w low", fmt(q.year_low)], ["52w high", fmt(q.year_high)], ["Bid", fmt(q.bid)], ["Ask", fmt(q.ask)],
-      ].map(([k, v]) => `<div><small>${k}</small><span class="num">${v}</span></div>`).join("")}</div></section>
-      <section class="card news"><h2>News</h2>${news.map(n =>
-        `<a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.t)}<br><small>${esc(n.s || "")} · ${esc(n.d)}</small></a>`).join("") || `<p class="msg">No news.</p>`}</section>
+    <section class="card" style="--d:1">
+      <div class="head"><span class="tip" id="tip">${sk(120)}</span>
+        <div class="ctrls">${seg("mode", ["Candles", "Line"], mode)}${seg("range", Object.keys(RANGES), range)}</div></div>
+      <div class="in chart" id="chart">${sk("100%", 380)}</div>
+    </section>
+    <div class="lower">
+      <section class="card" style="--d:2"><div class="head"><h2>Key stats</h2></div><div class="stats" id="stats">${Array(12).fill(`<div><small>${sk(50, 10)}</small>${sk(80, 18)}</div>`).join("")}</div></section>
+      <section class="card news" style="--d:3"><div class="head"><h2>News</h2></div><div id="news">${Array(5).fill(`<a>${sk(260, 12)}<small>${sk(120, 10)}</small></a>`).join("")}</div></section>
     </div>`;
-  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { range = b.textContent; load(); });
-  hover(prices, rangeUp);
+  document.querySelectorAll(".seg").forEach(s => {
+    s.onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      localStorage[s.dataset.k] = b.textContent;
+      if (s.dataset.k == "mode") { mode = b.textContent; drawChart(); } else { range = b.textContent; load(true); }
+      moveInd(s);
+    };
+    moveInd(s);
+  });
 }
 
-function chart(p, up) {
-  if (p.length < 2) return `<p class="msg">No price history.</p>`;
-  const W = 1000, H = 300, cs = p.map(x => x.c), lo = Math.min(...cs), hi = Math.max(...cs);
-  const pts = cs.map((c, i) => `${(i / (cs.length - 1) * W).toFixed(1)},${(H - (c - lo) / (hi - lo || 1) * H).toFixed(1)}`);
-  const col = `var(--${up ? "up" : "down"})`;
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" id="ch">
-    <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up ? "#13835a" : "#cf3d2a"}" stop-opacity=".18"/><stop offset="1" stop-opacity="0"/></linearGradient></defs>
-    <polygon points="0,${H} ${pts.join(" ")} ${W},${H}" fill="url(#g)"/>
-    <polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    <line id="cross" y1="0" y2="${H}" stroke="var(--mute)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" visibility="hidden"/>
-  </svg>`;
+function seg(k, opts, cur) {
+  return `<div class="seg" data-k="${k}"><i class="ind"></i>${opts.map(o => `<button class="${o == cur ? "on" : ""}">${o}</button>`).join("")}</div>`;
+}
+function moveInd(s) {
+  const cur = s.dataset.k == "mode" ? mode : range;
+  s.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.textContent == cur));
+  const b = s.querySelector(".on"), ind = s.querySelector(".ind");
+  ind.style.width = b.offsetWidth + "px"; ind.style.transform = `translateX(${b.offsetLeft}px)`;
 }
 
-function hover(p, up) {
-  const svg = $("#ch"), tip = $("#tip"), cross = $("#cross");
-  if (!svg) return;
-  const base = tip.innerHTML;
-  svg.onmousemove = e => {
-    const r = svg.getBoundingClientRect(), i = Math.round((e.clientX - r.left) / r.width * (p.length - 1));
-    const x = p[Math.max(0, Math.min(p.length - 1, i))];
-    cross.setAttribute("x1", i / (p.length - 1) * 1000); cross.setAttribute("x2", i / (p.length - 1) * 1000);
-    cross.setAttribute("visibility", "visible");
-    tip.innerHTML = `${x.d} · <b style="color:var(--ink)">${fmt(x.c)}</b>`;
+async function load(keepShell) {
+  const sym = (decodeURIComponent(location.hash.slice(1)) || recent()[0] || "AAPL").toUpperCase(), id = ++req;
+  $("#q").value = sym;
+  if (!keepShell || !$("#chart")) shell(sym);
+  else $("#chart").innerHTML = sk("100%", 380);
+  const start = new Date(Date.now() - RANGES[range] * 864e5).toISOString().slice(0, 10);
+  const r = await fetch(`/api/${encodeURIComponent(sym)}?start=${start}`).catch(() => null);
+  if (id != req) return; // a newer request started; drop this one
+  if (!r?.ok) {
+    $("#out").innerHTML = `<section class="empty"><h1>No match for ${esc(sym)}</h1><p>Check the symbol, or try one of these.</p><div class="recent">${chips(SUGGEST)}</div></section>`;
+    return;
+  }
+  data = await r.json();
+  localStorage.recent = JSON.stringify([sym, ...recent().filter(s => s != sym)].slice(0, 6));
+  $("#recent").innerHTML = chips(recent(), sym);
+  render(sym, data, keepShell);
+}
+
+function render(sym, { quote: q, news }, keepShell) {
+  const chg = q.last_price - q.prev_close, pct = chg / q.prev_close * 100, dir = chg >= 0 ? "up" : "down";
+  const pos = (v, lo, hi) => `${Math.max(0, Math.min(100, (v - lo) / (hi - lo || 1) * 100))}%`;
+  const open = marketOpen();
+  if (!keepShell || !$(".hero h1 span")) {
+    $(".hero").innerHTML = `
+      <div>
+        <div class="meta"><span class="dot ${open ? "open" : ""}"></span>${esc(sym)} · ${esc(q.exchange)} · ${open ? "Market open" : "Market closed"}</div>
+        <h1 aria-label="${esc(q.name)}">${[...String(q.name)].map((c, i) => `<span style="--i:${i}">${esc(c)}</span>`).join("")}</h1>
+        <div class="price"><b>${fmt(q.last_price)}</b><span class="pill ${dir}">${sign(chg)} · ${sign(pct)}%</span></div>
+      </div>
+      <div class="ranges">
+        <div class="bar"><small><b>Day range</b><span>${fmt(q.low)} – ${fmt(q.high)}</span></small><div class="track"><i style="--x:${pos(q.last_price, q.low, q.high)}"></i></div></div>
+        <div class="bar"><small><b>52-week range</b><span>${fmt(q.year_low)} – ${fmt(q.year_high)}</span></small><div class="track"><i style="--x:${pos(q.last_price, q.year_low, q.year_high)}"></i></div></div>
+      </div>`;
+    $("#stats").innerHTML = [
+      ["Open", fmt(q.open)], ["High", fmt(q.high)], ["Low", fmt(q.low)], ["Prev close", fmt(q.prev_close)],
+      ["Volume", big(q.volume)], ["Avg volume", big(q.volume_average)], ["50-day avg", fmt(q.ma_50d)], ["200-day avg", fmt(q.ma_200d)],
+      ["Bid", fmt(q.bid)], ["Ask", fmt(q.ask)], ["Bid size", big(q.bid_size)], ["Ask size", big(q.ask_size)],
+    ].map(([k, v]) => `<div><small>${k}</small><span>${v}</span></div>`).join("");
+    $("#news").innerHTML = news.map(n => `<a href="${esc(n.u)}" target="_blank" rel="noopener"><div>${esc(n.t)}<small>${esc(n.s || "")} · ${esc(n.d)}</small></div></a>`).join("")
+      || `<p class="tip" style="padding:12px">No recent headlines.</p>`;
+  }
+  drawChart();
+}
+
+// 5Y daily candles are sub-pixel; group into weeks
+function bars(p) {
+  if (mode != "Candles" || p.length < 400) return p;
+  const out = [];
+  for (let i = 0; i < p.length; i += 5) {
+    const w = p.slice(i, i + 5);
+    out.push({ d: w[0].d, o: w[0].o, h: Math.max(...w.map(x => x.h)), l: Math.min(...w.map(x => x.l)), c: w.at(-1).c, v: w.reduce((s, x) => s + (x.v || 0), 0) });
+  }
+  return out;
+}
+
+function drawChart() {
+  const el = $("#chart"); if (!el || !data) return;
+  const p = bars(data.prices), n = p.length;
+  if (n < 2) { el.innerHTML = `<p class="tip" style="padding:60px;text-align:center">No price history for this range.</p>`; return; }
+  const W = 1000, H = 300, VT = 320, VH = 60;
+  const lo = Math.min(...p.map(x => x.l ?? x.c)), hi = Math.max(...p.map(x => x.h ?? x.c)), pad = (hi - lo) * .06 || 1;
+  const y = v => H - (v - lo + pad) / (hi - lo + 2 * pad) * H, x = i => (i + .5) * W / n;
+  const maxV = Math.max(...p.map(b => b.v || 0)) || 1, bw = Math.max(1, W / n * .62);
+  const first = p[0].c, last = p.at(-1).c, rangeUp = last >= first, step = Math.min(14, 700 / n);
+  const ticks = [0, .25, .5, .75, 1].map(t => lo - pad + t * (hi - lo + 2 * pad));
+
+  const vol = p.map((b, i) => `<rect x="${x(i) - bw / 2}" y="${VT + VH - (b.v || 0) / maxV * VH}" width="${bw}" height="${(b.v || 0) / maxV * VH}" fill="var(--${b.c >= b.o ? "up" : "down"})" opacity=".3"/>`).join("");
+  let body;
+  if (mode == "Candles") {
+    body = p.map((b, i) => {
+      const c = b.c >= b.o ? "up" : "down", top = y(Math.max(b.o, b.c)), h = Math.max(1, Math.abs(y(b.o) - y(b.c)));
+      return `<g class="cdl" style="animation-delay:${(i * step).toFixed(0)}ms" fill="var(--${c})" stroke="var(--${c})">
+        <line x1="${x(i)}" x2="${x(i)}" y1="${y(b.h)}" y2="${y(b.l)}" vector-effect="non-scaling-stroke"/>
+        <rect x="${x(i) - bw / 2}" y="${top}" width="${bw}" height="${h}" rx="${Math.min(1.5, bw / 4)}" stroke="none"/></g>`;
+    }).join("");
+  } else {
+    const pts = p.map((b, i) => `${x(i).toFixed(1)},${y(b.c).toFixed(1)}`).join(" ");
+    body = `<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <polygon class="area" points="${x(0)},${H} ${pts} ${x(n - 1)},${H}" fill="url(#g)"/>
+      <polyline class="ln" points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  }
+  el.innerHTML = `
+    <svg viewBox="0 0 ${W} ${VT + VH}" preserveAspectRatio="none" style="color:var(--${rangeUp ? "up" : "down"})">
+      <g class="grid">${ticks.map(t => `<line x1="0" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`).join("")}</g>
+      ${vol}${body}
+      <line id="cross" y1="0" y2="${VT + VH}" visibility="hidden"/>
+    </svg>
+    <div class="axis">${ticks.slice(1, -1).map(t => `<span class="num" style="top:${y(t) / (VT + VH) * 100}%">${fmt(t)}</span>`).join("")}</div>`;
+
+  const pctR = (last / first - 1) * 100, base = `${range} <b class="${rangeUp ? "up" : "down"}">${sign(pctR)}%</b>`;
+  const tip = $("#tip"), svg = el.querySelector("svg"), cross = $("#cross");
+  tip.innerHTML = base;
+  svg.onpointermove = e => {
+    const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))), b = p[i];
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = mode == "Candles"
+      ? `${b.d} &nbsp;O <b>${fmt(b.o)}</b> H <b>${fmt(b.h)}</b> L <b>${fmt(b.l)}</b> C <b class="${b.c >= b.o ? "up" : "down"}">${fmt(b.c)}</b>`
+      : `${b.d} &nbsp;<b>${fmt(b.c)}</b>`;
   };
-  svg.onmouseleave = () => { tip.innerHTML = base; cross.setAttribute("visibility", "hidden"); };
+  svg.onpointerleave = () => { tip.innerHTML = base; cross.setAttribute("visibility", "hidden"); };
 }
 
-$("#f").onsubmit = e => { e.preventDefault(); location.hash = $("#q").value.trim().toUpperCase(); };
-addEventListener("hashchange", load);
+$("#f").onsubmit = e => { e.preventDefault(); const v = $("#q").value.trim().toUpperCase(); if (v) location.hash = v; $("#q").blur(); };
+addEventListener("hashchange", () => load());
 addEventListener("keydown", e => { if (e.key == "/" && document.activeElement != $("#q")) { e.preventDefault(); $("#q").select(); } });
+const reInd = () => document.querySelectorAll(".seg").forEach(moveInd);
+addEventListener("resize", reInd);
+document.fonts.ready.then(reInd);
+$("#recent").innerHTML = chips(recent());
 load();
 </script>
 </body>
