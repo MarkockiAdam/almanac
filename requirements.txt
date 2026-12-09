@@ -2,3 +2,4 @@ openbb
 openbb-equity
 openbb-yfinance
 yfinance
+pandas-ta-openbb
