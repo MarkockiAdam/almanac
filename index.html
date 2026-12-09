@@ -98,7 +98,7 @@
   @keyframes slide { from { left: 0; opacity: 0; } }
 
   /* cards */
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 8px; box-shadow: 0 30px 60px -30px rgb(0 0 0 / .35); animation: rise .8s var(--ease) both; animation-delay: calc(var(--d, 0) * 80ms); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 8px; box-shadow: 0 30px 60px -30px rgb(0 0 0 / .35); animation: rise .8s var(--ease) backwards; /* not 'both': a kept transform would trap the fixed mobile sheet */ animation-delay: calc(var(--d, 0) * 80ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
   .card > .in { background: var(--well); border-radius: 19px; padding: 16px; }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px 12px; flex-wrap: wrap; }
@@ -113,15 +113,39 @@
 
   /* chart */
   .chart { position: relative; }
-  .chart svg { display: block; width: 100%; height: 380px; overflow: visible; }
-  .chart .axis { position: absolute; inset: 16px 16px 16px auto; pointer-events: none; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .plot { position: relative; } .plot svg { height: 380px; }
+  .plot .axis { position: absolute; inset: 0 0 0 auto; pointer-events: none; }
+  .fibl { position: absolute; inset: 0 auto 0 0; pointer-events: none; }
+  .fibl span { position: absolute; left: 0; translate: 0 -100%; font: 10px var(--mono); color: var(--mute); padding: 0 4px 1px 0; white-space: nowrap; }
+  .legend { display: flex; gap: 6px 16px; flex-wrap: wrap; font: 12px var(--mono); color: var(--mute); min-height: 18px; margin-bottom: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .legend b, .pl b { color: var(--ink); font-weight: 500; }
+  .pnl { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); animation: rise .6s var(--ease) both; }
+  .pnl svg { height: 92px; }
+  .pl { display: flex; gap: 6px 14px; flex-wrap: wrap; font: 12px var(--mono); color: var(--mute); margin-bottom: 6px; }
+  .pl strong { color: var(--ink); font-weight: 600; font-family: Geist, sans-serif; }
+  .ipick { position: relative; }
+  .ibtn { font: 600 12px var(--mono); padding: 6px 12px; border-radius: 999px; background: var(--well); color: var(--mute); height: 100%; }
+  .ibtn:hover, .ibtn[aria-expanded="true"] { color: var(--ink); }
+  .ibtn span { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--chip); color: var(--ink); }
+  .ipop { position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-width: calc(100vw - 32px); padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 48px -16px rgb(0 0 0 / .45); z-index: 10; transform-origin: top right; animation: pop .35s var(--spring); }
+  .ipop h3 { font: 500 11px var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: .06em; padding: 8px 10px 4px; }
+  .iopt { width: 100%; display: grid; grid-template-columns: 12px 1fr 30px; gap: 12px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 12px; }
+  .iopt:hover { background: var(--well); }
+  .iopt > i { width: 12px; height: 3px; border-radius: 2px; }
+  .iopt small { display: block; font-size: 12px; color: var(--mute); line-height: 1.35; }
+  .sw { width: 30px; height: 18px; border-radius: 999px; background: var(--chip); position: relative; transition: background .25s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--mute); transition: transform .45s var(--spring), background .25s; }
+  .iopt[aria-pressed="true"] .sw { background: var(--up); }
+  .iopt[aria-pressed="true"] .sw::after { transform: translateX(12px); background: #fff; }
   .axis span { position: absolute; right: 0; translate: 0 -50%; font: 11px var(--mono); color: var(--mute); background: var(--well); padding-left: 6px; }
   .grid line { stroke: var(--line); vector-effect: non-scaling-stroke; }
   .cdl { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .6s var(--ease) both; }
   @keyframes grow { from { transform: scaleY(0); opacity: 0; } }
   .ln, .area { animation: draw 1.2s var(--ease) both; }
   @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-  #cross { stroke: var(--mute); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  .cross { stroke: var(--mute); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 
   /* lower grid */
   .lower { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
@@ -154,7 +178,8 @@
     .row .x, .src { display: none; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .search input, .search input:focus { width: 200px; }
-    .chart svg { height: 300px; }
+    .plot svg { height: 300px; }
+    .ipop { position: fixed; inset: auto 12px 12px; width: auto; max-height: 75dvh; overflow: auto; transform-origin: bottom center; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -288,7 +313,7 @@ function shell(sym) {
     </section>
     <section class="card" style="--d:1">
       <div class="head"><span class="tip" id="tip">${sk(120)}</span>
-        <div class="ctrls">${seg("mode", ["Candles", "Line"], mode)}${seg("range", Object.keys(RANGES), range)}</div></div>
+        <div class="ctrls">${picker()}${seg("mode", ["Candles", "Line"], mode)}${seg("range", Object.keys(RANGES), range)}</div></div>
       <div class="in chart" id="chart">${sk("100%", 380)}</div>
     </section>
     <div class="lower">
@@ -361,27 +386,72 @@ function render(sym, { quote: q, news }, keepShell) {
   drawChart();
 }
 
-// 5Y daily candles are sub-pixel; group into weeks
-function bars(p) {
+/* ---------- indicators ---------- */
+const IND = [
+  { k: "sma50", n: "SMA 50", c: "#f5b83d", d: "Average close over the last 50 days" },
+  { k: "sma200", n: "SMA 200", c: "#e879a6", d: "Average close over the last 200 days" },
+  { k: "ema20", n: "EMA 20", c: "#2dd4bf", d: "20-day average, weighted toward recent days" },
+  { k: "bb", n: "Bollinger Bands", c: "#9ca3af", d: "20-day average ± 2 standard deviations" },
+  { k: "vwap", n: "VWAP", c: "#fb923c", d: "Volume-weighted average price since the range start" },
+  { k: "fib", n: "Fibonacci", c: "#85858d", d: "Retracement levels between this range's high and low" },
+  { k: "rsi", n: "RSI 14", panel: 1, d: "Momentum, 0–100. Above 70 overbought, below 30 oversold" },
+  { k: "macd", n: "MACD 12·26·9", panel: 1, d: "Trend momentum: EMA 12 minus EMA 26, with a signal line" },
+  { k: "stoch", n: "Stochastic 14·3·3", panel: 1, d: "Close vs. the 14-day range. Above 80 / below 20" },
+  { k: "adx", n: "ADX 14", panel: 1, d: "Trend strength. Above 25 means a strong trend" },
+];
+const AMBER = "#f5b83d", LINE = "var(--ink)";
+const active = new Set(JSON.parse(localStorage.ind || '["sma50","rsi"]'));
+
+function picker() {
+  const opt = i => `<button class="iopt" data-ind="${i.k}" aria-pressed="${active.has(i.k)}"><i style="background:${i.c || "transparent"}"></i><span>${i.n}<small>${i.d}</small></span><span class="sw"></span></button>`;
+  return `<div class="ipick"><button class="ibtn" aria-expanded="false" aria-controls="ipop">Indicators<span>${active.size}</span></button>
+    <div class="ipop" id="ipop" hidden><h3>On the chart</h3>${IND.filter(i => !i.panel).map(opt).join("")}<h3>Below the chart</h3>${IND.filter(i => i.panel).map(opt).join("")}</div></div>`;
+}
+document.addEventListener("click", e => {
+  const pop = $("#ipop"); if (!pop) return;
+  const t = e.target.closest(".iopt"), btn = e.target.closest(".ibtn");
+  if (t) {
+    active.has(t.dataset.ind) ? active.delete(t.dataset.ind) : active.add(t.dataset.ind);
+    localStorage.ind = JSON.stringify([...active]);
+    t.setAttribute("aria-pressed", active.has(t.dataset.ind));
+    $(".ibtn span").textContent = active.size;
+    return drawChart();
+  }
+  const open = btn ? pop.hidden : false;
+  if (!btn && e.target.closest(".ipop")) return;
+  pop.hidden = !open; $(".ibtn").setAttribute("aria-expanded", open);
+});
+addEventListener("keydown", e => { if (e.key == "Escape" && $("#ipop")) { $("#ipop").hidden = true; $(".ibtn").setAttribute("aria-expanded", false); } });
+
+// 5Y daily candles are sub-pixel; group into weeks. j = index into data.ind (last day of the bar)
+function bars(prices) {
+  const p = prices.map((b, j) => ({ ...b, j }));
   if (mode != "Candles" || p.length < 400) return p;
   const out = [];
   for (let i = 0; i < p.length; i += 5) {
     const w = p.slice(i, i + 5);
-    out.push({ d: w[0].d, o: w[0].o, h: Math.max(...w.map(x => x.h)), l: Math.min(...w.map(x => x.l)), c: w.at(-1).c, v: w.reduce((s, x) => s + (x.v || 0), 0) });
+    out.push({ d: w[0].d, o: w[0].o, h: Math.max(...w.map(x => x.h)), l: Math.min(...w.map(x => x.l)), c: w.at(-1).c, v: w.reduce((s, x) => s + (x.v || 0), 0), j: w.at(-1).j });
   }
   return out;
 }
 
 function drawChart() {
   const el = $("#chart"); if (!el || !data) return;
-  const p = bars(data.prices), n = p.length;
+  const p = bars(data.prices), n = p.length, I = data.ind || {}, val = (k, b) => I[k]?.[b.j] ?? null;
   if (n < 2) { el.innerHTML = `<p class="tip" style="padding:60px;text-align:center">No price history for this range.</p>`; return; }
-  const W = 1000, H = 300, VT = 320, VH = 60;
-  const lo = Math.min(...p.map(x => x.l ?? x.c)), hi = Math.max(...p.map(x => x.h ?? x.c)), pad = (hi - lo) * .06 || 1;
+  const W = 1000, H = 300, VT = 320, VH = 60, on = k => active.has(k);
+  const over = [...["sma50", "sma200", "ema20", "vwap"].filter(on), ...(on("bb") ? ["bbu", "bbl"] : [])];
+  const all = [...p.flatMap(x => [x.l ?? x.c, x.h ?? x.c]), ...over.flatMap(k => p.map(b => val(k, b)))].filter(v => v != null);
+  const pLo = Math.min(...p.map(x => x.l ?? x.c)), pHi = Math.max(...p.map(x => x.h ?? x.c));
+  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * .06 || 1;
   const y = v => H - (v - lo + pad) / (hi - lo + 2 * pad) * H, x = i => (i + .5) * W / n;
   const maxV = Math.max(...p.map(b => b.v || 0)) || 1, bw = Math.max(1, W / n * .62);
   const first = p[0].c, last = p.at(-1).c, rangeUp = last >= first, step = Math.min(14, 700 / n);
   const ticks = [0, .25, .5, .75, 1].map(t => lo - pad + t * (hi - lo + 2 * pad));
+  // one path per series, broken where the value is missing (indicator warm-up)
+  const path = (k, yf) => { let d = "", pen = false; p.forEach((b, i) => { const v = val(k, b); if (v == null) return pen = false; d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${yf(v).toFixed(1)}`; pen = true; }); return d; };
+  const line = (k, c, yf = y, w = 1.6) => `<path class="ln" d="${path(k, yf)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  const hline = (v, yf, dash = "3 4") => `<line x1="0" x2="${W}" y1="${yf(v)}" y2="${yf(v)}" stroke="var(--mute)" stroke-opacity=".5" stroke-dasharray="${dash}" vector-effect="non-scaling-stroke"/>`;
 
   const vol = p.map((b, i) => `<rect x="${x(i) - bw / 2}" y="${VT + VH - (b.v || 0) / maxV * VH}" width="${bw}" height="${(b.v || 0) / maxV * VH}" fill="var(--${b.c >= b.o ? "up" : "down"})" opacity=".3"/>`).join("");
   let body;
@@ -398,25 +468,63 @@ function drawChart() {
       <polygon class="area" points="${x(0)},${H} ${pts} ${x(n - 1)},${H}" fill="url(#g)"/>
       <polyline class="ln" points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   }
+
+  // overlays: bands and fib behind, lines on top
+  let under = "", top = "";
+  const FIB = [0, .236, .382, .5, .618, .786, 1], fibV = r => pHi - r * (pHi - pLo);
+  if (on("bb")) {
+    const idx = p.map((b, i) => i).filter(i => val("bbu", p[i]) != null && val("bbl", p[i]) != null);
+    if (idx.length) under += `<polygon class="area" points="${[...idx.map(i => `${x(i)},${y(val("bbu", p[i]))}`), ...idx.reverse().map(i => `${x(i)},${y(val("bbl", p[i]))}`)].join(" ")}" fill="#9ca3af" opacity=".08"/>`;
+    top += line("bbu", "#9ca3af", y, 1) + line("bbl", "#9ca3af", y, 1) + line("bbm", "#9ca3af", y, 1);
+  }
+  if (on("fib")) under += FIB.map(r => hline(fibV(r), y, "2 5")).join("");
+  for (const k of ["vwap", "ema20", "sma200", "sma50"]) if (on(k)) top += line(k, IND.find(i => i.k == k).c);
+
+  // panels below the chart
+  const PY = (lo, hi) => v => 96 - (v - lo) / (hi - lo || 1) * 92;
+  const panel = (k, label, svg) => `<div class="pnl"><div class="pl"><strong>${label}</strong>${svg[0]}</div>
+    <svg viewBox="0 0 ${W} 100" preserveAspectRatio="none">${svg[1]}<line class="cross" y1="0" y2="100" visibility="hidden"/></svg></div>`;
+  const leg = (k, name, c) => `<span><i style="background:${c}"></i>${name} <b data-v="${k}"></b></span>`;
+  let panels = "";
+  if (on("rsi")) { const py = PY(0, 100); panels += panel("rsi", "RSI 14", [leg("rsi", "", LINE), `<rect x="0" width="${W}" y="${py(70)}" height="${py(30) - py(70)}" fill="var(--up)" opacity=".06"/>${hline(70, py)}${hline(30, py)}${line("rsi", LINE, py, 1.4)}`]); }
+  if (on("macd")) {
+    const m = Math.max(...["macd", "macds", "macdh"].flatMap(k => p.map(b => Math.abs(val(k, b) ?? 0)))) || 1, py = PY(-m, m);
+    const hist = p.map((b, i) => { const v = val("macdh", b); return v == null ? "" : `<rect x="${x(i) - bw / 2}" width="${bw}" y="${Math.min(py(v), py(0))}" height="${Math.abs(py(v) - py(0))}" fill="var(--${v >= 0 ? "up" : "down"})" opacity=".45"/>`; }).join("");
+    panels += panel("macd", "MACD 12·26·9", [leg("macd", "MACD", LINE) + leg("macds", "Signal", AMBER) + leg("macdh", "Hist", "var(--mute)"), hline(0, py) + hist + line("macd", LINE, py, 1.4) + line("macds", AMBER, py, 1.4)]);
+  }
+  if (on("stoch")) { const py = PY(0, 100); panels += panel("stoch", "Stochastic 14·3·3", [leg("stk", "%K", LINE) + leg("std", "%D", AMBER), hline(80, py) + hline(20, py) + line("stk", LINE, py, 1.4) + line("std", AMBER, py, 1.4)]); }
+  if (on("adx")) {
+    const py = PY(0, Math.max(60, ...["adx", "dmp", "dmn"].flatMap(k => p.map(b => val(k, b) ?? 0))));
+    panels += panel("adx", "ADX 14", [leg("adx", "ADX", LINE) + leg("dmp", "+DI", "var(--up)") + leg("dmn", "−DI", "var(--down)"), hline(25, py) + line("dmp", "var(--up)", py, 1.2) + line("dmn", "var(--down)", py, 1.2) + line("adx", LINE, py, 1.8)]);
+  }
+
+  const legend = [["sma50", "SMA 50"], ["sma200", "SMA 200"], ["ema20", "EMA 20"], ["vwap", "VWAP"]].filter(([k]) => on(k)).map(([k, nm]) => leg(k, nm, IND.find(i => i.k == k).c)).join("")
+    + (on("bb") ? leg("bbu", "BB upper", "#9ca3af") + leg("bbl", "lower", "#9ca3af") : "") + (on("fib") ? `<span><i style="background:#85858d"></i>Fibonacci</span>` : "");
   el.innerHTML = `
-    <svg viewBox="0 0 ${W} ${VT + VH}" preserveAspectRatio="none" style="color:var(--${rangeUp ? "up" : "down"})">
-      <g class="grid">${ticks.map(t => `<line x1="0" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`).join("")}</g>
-      ${vol}${body}
-      <line id="cross" y1="0" y2="${VT + VH}" visibility="hidden"/>
-    </svg>
-    <div class="axis">${ticks.slice(1, -1).map(t => `<span class="num" style="top:${y(t) / (VT + VH) * 100}%">${fmt(t)}</span>`).join("")}</div>`;
+    <div class="legend">${legend}</div>
+    <div class="plot">
+      <svg viewBox="0 0 ${W} ${VT + VH}" preserveAspectRatio="none" style="color:var(--${rangeUp ? "up" : "down"})">
+        <g class="grid">${ticks.map(t => `<line x1="0" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`).join("")}</g>
+        ${under}${vol}${body}${top}
+        <line class="cross" y1="0" y2="${VT + VH}" visibility="hidden"/>
+      </svg>
+      <div class="axis">${ticks.slice(1, -1).map(t => `<span class="num" style="top:${y(t) / (VT + VH) * 100}%">${fmt(t)}</span>`).join("")}</div>
+      ${on("fib") ? `<div class="fibl">${FIB.map(r => `<span style="top:${y(fibV(r)) / (VT + VH) * 100}%">${(r * 100).toFixed(1)}% · ${fmt(fibV(r))}</span>`).join("")}</div>` : ""}
+    </div>${panels}`;
 
   const pctR = (last / first - 1) * 100, base = `${range} <b class="${rangeUp ? "up" : "down"}">${sign(pctR)}%</b>`;
-  const tip = $("#tip"), svg = el.querySelector("svg"), cross = $("#cross");
-  tip.innerHTML = base;
-  svg.onpointermove = e => {
+  const tip = $("#tip"), svg = el.querySelector(".plot svg"), crosses = el.querySelectorAll(".cross");
+  const show = i => el.querySelectorAll("[data-v]").forEach(e => e.textContent = fmt(val(e.dataset.v, p[i])));
+  tip.innerHTML = base; show(n - 1);
+  el.onpointermove = e => {
     const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))), b = p[i];
-    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    crosses.forEach(c => { c.setAttribute("x1", x(i)); c.setAttribute("x2", x(i)); c.setAttribute("visibility", "visible"); });
     tip.innerHTML = mode == "Candles"
       ? `${b.d} &nbsp;O <b>${fmt(b.o)}</b> H <b>${fmt(b.h)}</b> L <b>${fmt(b.l)}</b> C <b class="${b.c >= b.o ? "up" : "down"}">${fmt(b.c)}</b>`
       : `${b.d} &nbsp;<b>${fmt(b.c)}</b>`;
+    show(i);
   };
-  svg.onpointerleave = () => { tip.innerHTML = base; cross.setAttribute("visibility", "hidden"); };
+  el.onpointerleave = () => { tip.innerHTML = base; crosses.forEach(c => c.setAttribute("visibility", "hidden")); show(n - 1); };
 }
 
 $("#f").onsubmit = async e => {
