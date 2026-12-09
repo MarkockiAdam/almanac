@@ -22,7 +22,7 @@
   * { box-sizing: border-box; margin: 0; }
   body { background: var(--bg); color: var(--ink); font: 15px/1.5 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 32px 64px; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 28px 32px 64px; }
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; transition: transform .2s var(--ease), background .2s, color .2s; }
   button:active { transform: scale(.97); }
 
@@ -31,10 +31,45 @@
   .logo { font-weight: 700; font-size: 19px; letter-spacing: -.04em; display: flex; align-items: center; gap: 9px; }
   .logo svg { width: 22px; height: 22px; }
   .search { margin-left: auto; position: relative; }
-  .search input { font: 500 14px var(--mono); width: 260px; padding: 10px 44px 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; text-transform: uppercase; transition: border-color .2s, width .5s var(--ease); }
-  .search input:focus { border-color: color-mix(in srgb, var(--up) 60%, transparent); width: 320px; }
+  .search input { font: 500 14px Geist, sans-serif; width: 300px; padding: 10px 44px 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; transition: border-color .2s, width .5s var(--ease); }
+  .search input:focus { border-color: color-mix(in srgb, var(--up) 60%, transparent); width: 380px; }
+  .sug { position: absolute; right: 0; top: calc(100% + 8px); width: 420px; max-width: calc(100vw - 32px); list-style: none; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 48px -16px rgb(0 0 0 / .45); z-index: 10; transform-origin: top right; animation: pop .35s var(--spring); }
+  @keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+  .sug button { width: 100%; display: grid; grid-template-columns: 84px 1fr auto; gap: 10px; align-items: baseline; text-align: left; padding: 9px 12px; border-radius: 12px; }
+  .sug button.on { background: var(--well); }
+  .sug b { font: 600 13px var(--mono); }
+  .sug span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sug small { font: 11px var(--mono); color: var(--mute); max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sug p { padding: 10px 12px; color: var(--mute); font-size: 13px; }
   .search kbd { position: absolute; right: 12px; top: 50%; translate: 0 -50%; font: 12px var(--mono); color: var(--mute); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
-  .recent { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 44px; min-height: 30px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .app { display: grid; grid-template-columns: 272px 1fr; gap: 36px; margin-top: 40px; align-items: start; }
+  .app > * { min-width: 0; } /* let the watchlist scroll instead of widening the page */
+
+  /* watchlist */
+  .side { position: sticky; top: 24px; }
+  .side .head { padding: 4px 4px 10px; }
+  .wl { display: grid; gap: 2px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px 12px; border-radius: 14px; cursor: pointer; position: relative; transition: background .2s; }
+  .row:hover, .row.on { background: var(--card); }
+  .row.on { box-shadow: inset 0 0 0 1px var(--line); }
+  .row b { font: 600 13px var(--mono); white-space: nowrap; }
+  .row .px { font: 500 13px var(--mono); text-align: right; border-radius: 6px; padding: 0 4px; margin-right: -4px; }
+  .row .nm { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .ch { font: 12px var(--mono); text-align: right; }
+  .row .x { position: absolute; left: -26px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; border-radius: 50%; color: var(--mute); opacity: 0; }
+  .row:hover .x { opacity: 1; }
+  .row .x:hover { color: var(--down); background: var(--chip); }
+  .tick-up { animation: tickup 1.2s var(--ease); } .tick-down { animation: tickdn 1.2s var(--ease); }
+  @keyframes tickup { from { background: color-mix(in srgb, var(--up) 35%, transparent); } }
+  @keyframes tickdn { from { background: color-mix(in srgb, var(--down) 35%, transparent); } }
+  .src { font-size: 12px; color: var(--mute); padding: 14px 12px 0; line-height: 1.6; }
+  .star { display: inline-flex; align-items: center; gap: 6px; font: 600 13px Geist, sans-serif; padding: 5px 12px 5px 10px; border-radius: 999px; background: var(--chip); color: var(--mute); }
+  .star:hover { color: var(--ink); }
+  .star svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; transition: transform .45s var(--spring); }
+  .star.on { color: var(--ink); }
+  .star.on svg { fill: #f5b83d; stroke: #f5b83d; transform: rotate(72deg); }
+  .cur { font: 500 14px var(--mono); color: var(--mute); margin-left: -6px; }
   .chip { font: 500 13px var(--mono); padding: 5px 12px; border-radius: 999px; background: var(--chip); color: var(--mute); }
   .chip:hover { color: var(--ink); }
   .chip.on { background: var(--ink); color: var(--bg); }
@@ -108,13 +143,17 @@
   .empty { padding: 120px 0; max-width: 520px; }
   .empty h1 { font-size: 34px; }
   .empty p { color: var(--mute); margin-bottom: 18px; }
-  .empty .recent { margin: 0; }
 
   @media (max-width: 860px) {
     .wrap { padding: 20px 16px 48px; }
-    .hero, .lower { grid-template-columns: 1fr; gap: 24px; }
+    .hero, .lower, .app { grid-template-columns: 1fr; gap: 24px; }
+    .app { margin-top: 20px; }
+    .side { position: static; }
+    .wl { display: flex; overflow-x: auto; gap: 8px; scrollbar-width: none; }
+    .row { min-width: 168px; background: var(--card); }
+    .row .x, .src { display: none; }
     .stats { grid-template-columns: repeat(2, 1fr); }
-    .search input, .search input:focus { width: 160px; }
+    .search input, .search input:focus { width: 200px; }
     .chart svg { height: 300px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -124,35 +163,122 @@
 <div class="wrap">
   <header>
     <div class="logo"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="8" width="4" height="9" rx="1" fill="var(--up)"/><line x1="5" y1="5" x2="5" y2="19" stroke="var(--up)" stroke-width="1.5"/><rect x="10" y="4" width="4" height="8" rx="1" fill="var(--down)"/><line x1="12" y1="2" x2="12" y2="15" stroke="var(--down)" stroke-width="1.5"/><rect x="17" y="6" width="4" height="11" rx="1" fill="var(--up)"/></svg>Almanac</div>
-    <form class="search" id="f"><input id="q" placeholder="Ticker" aria-label="Ticker symbol" autocomplete="off" spellcheck="false"><kbd>/</kbd></form>
+    <form class="search" id="f" role="search"><input id="q" placeholder="Company or ticker" aria-label="Search company or ticker" aria-controls="sug" aria-autocomplete="list" autocomplete="off" spellcheck="false"><kbd>/</kbd><ul class="sug" id="sug" role="listbox" hidden></ul></form>
   </header>
-  <nav class="recent" id="recent"></nav>
-  <main id="out"></main>
+  <div class="app">
+    <aside class="side">
+      <div class="head"><h2>Watchlist</h2><span class="tip" id="upd"></span></div>
+      <div class="wl" id="wl"></div>
+      <p class="src">Live prices from Yahoo Finance via OpenBB. Refreshes every 30s. Some exchanges are delayed 15 min.</p>
+    </aside>
+    <main id="out"></main>
+  </div>
 </div>
 <script>
 const $ = s => document.querySelector(s);
 const RANGES = { "1M": 30, "3M": 91, "6M": 182, "1Y": 365, "5Y": 1826 };
 const SUGGEST = ["AAPL", "NVDA", "MSFT", "SPY", "BTC-USD"];
-let range = localStorage.range || "6M", mode = localStorage.mode || "Candles", req = 0, data = null;
+let range = localStorage.range || "6M", mode = localStorage.mode || "Candles", req = 0, data = null, cur = null;
+const quotes = {}; // symbol -> latest quote, shared by watchlist and hero
 
 const fmt = (n, d = 2) => n == null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const big = n => n == null ? "—" : Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const sign = n => (n >= 0 ? "+" : "") + fmt(n);
-const recent = () => JSON.parse(localStorage.recent || "[]");
+const watch = () => JSON.parse(localStorage.watch ?? '["AAPL","MSFT","NVDA","SPY","BTC-USD"]');
+const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" stroke-linejoin="round"/></svg>`;
 const sk = (w, h = 14) => `<span class="sk" style="width:${isNaN(w) ? w : w + "px"};height:${h}px"></span>`;
 
 function chips(list, active) {
   return list.map(s => `<button class="chip ${s == active ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
 }
-document.addEventListener("click", e => { const s = e.target.closest("[data-s]")?.dataset.s; if (s) location.hash = s; });
+const go = s => { location.hash = s; hideSug(); $("#q").value = ""; $("#q").blur(); };
+document.addEventListener("click", e => {
+  const rm = e.target.closest("[data-rm]")?.dataset.rm;
+  if (rm) return setWatch(watch().filter(s => s != rm));
+  const w = e.target.closest("[data-watch]")?.dataset.watch;
+  if (w) return setWatch(watch().includes(w) ? watch().filter(s => s != w) : [...watch(), w]);
+  const s = e.target.closest("[data-s]")?.dataset.s; if (s) go(s);
+});
 
-// ponytail: ignores US holidays and non-US exchanges
-function marketOpen() {
+// ponytail: US hours only, ignores holidays; other exchanges show no status
+function status(q) {
+  if (q.asset_type == "CRYPTOCURRENCY") return [true, "Trades 24/7"];
+  if (q.currency != "USD") return [null, ""];
   const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
-  const m = ny.getHours() * 60 + ny.getMinutes();
-  return ny.getDay() % 6 != 0 && m >= 570 && m < 960;
+  const m = ny.getHours() * 60 + ny.getMinutes(), open = ny.getDay() % 6 != 0 && m >= 570 && m < 960;
+  return [open, open ? "US market open" : "US market closed"];
 }
+
+/* ---------- watchlist ---------- */
+function setWatch(list) {
+  localStorage.watch = JSON.stringify(list);
+  renderWatch(); refresh();
+  const b = $(".star"); if (b) starBtn(b, list.includes(b.dataset.watch));
+}
+function starBtn(b, on) {
+  b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  b.lastChild.textContent = on ? "Watching" : "Watch";
+}
+function renderWatch(prev = {}) {
+  const list = watch();
+  $("#wl").innerHTML = list.map(s => {
+    const q = quotes[s]?.last_price != null ? quotes[s] : null, chg = q ? (q.last_price / q.prev_close - 1) * 100 : null, d = chg >= 0 ? "up" : "down";
+    const tick = q && prev[s] && prev[s] != q.last_price ? (q.last_price > prev[s] ? "tick-up" : "tick-down") : "";
+    return `<div class="row ${s == cur ? "on" : ""}" data-s="${esc(s)}" role="button" tabindex="0">
+      <b>${esc(s)}</b><span class="px ${tick}">${q ? fmt(q.last_price) : sk(56, 12)}</span>
+      <span class="nm">${q ? esc(q.name) : ""}</span><span class="ch ${d}">${q ? sign(chg) + "%" : ""}</span>
+      <button class="x" data-rm="${esc(s)}" aria-label="Remove ${esc(s)} from watchlist">&times;</button></div>`;
+  }).join("") || `<p class="src" style="display:block">Empty. Press <b>Watch</b> on any stock to add it here.</p>`;
+}
+async function refresh() {
+  if (document.hidden) return;
+  const syms = [...new Set([...watch(), cur].filter(Boolean))];
+  const r = await fetch(`/api/quotes?symbols=${encodeURIComponent(syms.join(","))}`).catch(() => null);
+  if (!r?.ok) return;
+  const prev = Object.fromEntries(Object.entries(quotes).map(([k, v]) => [k, v.last_price]));
+  for (const q of await r.json()) quotes[q.symbol] = { ...quotes[q.symbol], ...q };
+  renderWatch(prev);
+  $("#upd").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const q = quotes[cur], px = $("#px");
+  if (q && px && prev[cur] != q.last_price) {
+    const chg = q.last_price - q.prev_close, d = chg >= 0 ? "up" : "down";
+    px.textContent = fmt(q.last_price);
+    px.className = ""; void px.offsetWidth; // restart the flash
+    px.className = q.last_price > prev[cur] ? "tick-up" : "tick-down";
+    $("#pill").className = `pill ${d}`; $("#pill").textContent = `${sign(chg)} · ${sign(chg / q.prev_close * 100)}%`;
+  }
+}
+setInterval(refresh, 30000);
+document.addEventListener("visibilitychange", refresh);
+
+/* ---------- search ---------- */
+let sugs = [], act = -1, st;
+function hideSug() { $("#sug").hidden = true; sugs = []; act = -1; $("#q").removeAttribute("aria-activedescendant"); }
+function showSug(msg) {
+  const ul = $("#sug"); ul.hidden = false;
+  ul.innerHTML = msg ? `<p>${msg}</p>` : sugs.map((r, i) => `<li><button type="button" id="sg${i}" role="option" aria-selected="${i == act}" class="${i == act ? "on" : ""}" data-s="${esc(r.s)}">
+    <b>${esc(r.s)}</b><span>${esc(r.n)}</span><small>${esc(r.t == "CRYPTOCURRENCY" ? "Crypto" : r.t[0] + r.t.slice(1).toLowerCase())} · ${esc(r.x)}</small></button></li>`).join("");
+  if (act >= 0) $("#q").setAttribute("aria-activedescendant", "sg" + act);
+}
+$("#q").oninput = () => {
+  clearTimeout(st);
+  const q = $("#q").value.trim();
+  if (!q) return hideSug();
+  st = setTimeout(async () => {
+    const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : []).catch(() => []);
+    if ($("#q").value.trim() != q) return; // user kept typing
+    sugs = r; act = r.length ? 0 : -1;
+    r.length ? showSug() : showSug(`No matches. Press Enter to try <b>${esc(q.toUpperCase())}</b> as a ticker.`);
+  }, 180);
+};
+$("#q").onkeydown = e => {
+  if (e.key == "Escape") return hideSug(), $("#q").blur();
+  if (!sugs.length || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+  e.preventDefault();
+  act = (act + (e.key == "ArrowDown" ? 1 : -1) + sugs.length) % sugs.length; showSug();
+};
+$("#q").onblur = () => setTimeout(hideSug, 150);
 
 function shell(sym) {
   $("#out").innerHTML = `
@@ -191,33 +317,34 @@ function moveInd(s) {
 }
 
 async function load(keepShell) {
-  const sym = (decodeURIComponent(location.hash.slice(1)) || recent()[0] || "AAPL").toUpperCase(), id = ++req;
-  $("#q").value = sym;
+  const sym = (decodeURIComponent(location.hash.slice(1)) || watch()[0] || "AAPL").toUpperCase(), id = ++req;
+  cur = sym; renderWatch();
   if (!keepShell || !$("#chart")) shell(sym);
   else $("#chart").innerHTML = sk("100%", 380);
   const start = new Date(Date.now() - RANGES[range] * 864e5).toISOString().slice(0, 10);
   const r = await fetch(`/api/${encodeURIComponent(sym)}?start=${start}`).catch(() => null);
   if (id != req) return; // a newer request started; drop this one
   if (!r?.ok) {
-    $("#out").innerHTML = `<section class="empty"><h1>No match for ${esc(sym)}</h1><p>Check the symbol, or try one of these.</p><div class="recent">${chips(SUGGEST)}</div></section>`;
+    $("#out").innerHTML = `<section class="empty"><h1>No match for ${esc(sym)}</h1><p>Try searching by company name in the box above, or pick one of these.</p><div class="chips">${chips(SUGGEST)}</div></section>`;
     return;
   }
   data = await r.json();
-  localStorage.recent = JSON.stringify([sym, ...recent().filter(s => s != sym)].slice(0, 6));
-  $("#recent").innerHTML = chips(recent(), sym);
+  quotes[sym] = { ...data.quote, symbol: sym };
+  renderWatch();
   render(sym, data, keepShell);
 }
 
 function render(sym, { quote: q, news }, keepShell) {
   const chg = q.last_price - q.prev_close, pct = chg / q.prev_close * 100, dir = chg >= 0 ? "up" : "down";
   const pos = (v, lo, hi) => `${Math.max(0, Math.min(100, (v - lo) / (hi - lo || 1) * 100))}%`;
-  const open = marketOpen();
+  const [open, label] = status(q), on = watch().includes(sym);
   if (!keepShell || !$(".hero h1 span")) {
     $(".hero").innerHTML = `
       <div>
-        <div class="meta"><span class="dot ${open ? "open" : ""}"></span>${esc(sym)} · ${esc(q.exchange)} · ${open ? "Market open" : "Market closed"}</div>
+        <div class="meta">${open == null ? "" : `<span class="dot ${open ? "open" : ""}"></span>`}${esc(sym)} · ${esc(q.exchange)}${label ? " · " + label : ""}</div>
         <h1 aria-label="${esc(q.name)}">${[...String(q.name)].map((c, i) => `<span style="--i:${i}">${esc(c)}</span>`).join("")}</h1>
-        <div class="price"><b>${fmt(q.last_price)}</b><span class="pill ${dir}">${sign(chg)} · ${sign(pct)}%</span></div>
+        <div class="price"><b id="px">${fmt(q.last_price)}</b><span class="cur">${esc(q.currency || "")}</span><span class="pill ${dir}" id="pill">${sign(chg)} · ${sign(pct)}%</span>
+          <button class="star ${on ? "on" : ""}" data-watch="${esc(sym)}" aria-pressed="${on}">${STAR}<span>${on ? "Watching" : "Watch"}</span></button></div>
       </div>
       <div class="ranges">
         <div class="bar"><small><b>Day range</b><span>${fmt(q.low)} – ${fmt(q.high)}</span></small><div class="track"><i style="--x:${pos(q.last_price, q.low, q.high)}"></i></div></div>
@@ -292,14 +419,21 @@ function drawChart() {
   svg.onpointerleave = () => { tip.innerHTML = base; cross.setAttribute("visibility", "hidden"); };
 }
 
-$("#f").onsubmit = e => { e.preventDefault(); const v = $("#q").value.trim().toUpperCase(); if (v) location.hash = v; $("#q").blur(); };
+$("#f").onsubmit = async e => {
+  e.preventDefault(); clearTimeout(st);
+  const q = $("#q").value.trim(); if (!q) return;
+  if (sugs[act]) return go(sugs[act].s);
+  // Enter before suggestions arrived: take the best name match, else treat as a ticker
+  const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : []).catch(() => []);
+  go(r[0]?.s || q.toUpperCase());
+};
+$("#wl").onkeydown = e => { if (e.key == "Enter" && e.target.dataset.s) go(e.target.dataset.s); };
 addEventListener("hashchange", () => load());
 addEventListener("keydown", e => { if (e.key == "/" && document.activeElement != $("#q")) { e.preventDefault(); $("#q").select(); } });
 const reInd = () => document.querySelectorAll(".seg").forEach(moveInd);
 addEventListener("resize", reInd);
 document.fonts.ready.then(reInd);
-$("#recent").innerHTML = chips(recent());
-load();
+load().then(refresh);
 </script>
 </body>
 </html>
